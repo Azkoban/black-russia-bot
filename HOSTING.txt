@@ -1,0 +1,457 @@
+================================================================================
+  BLACK RUSSIA BOT — ПОЛНАЯ ИНСТРУКЦИЯ ПО ХОСТИНГУ (до мелочей)
+================================================================================
+
+Этот файл — ваш главный чеклист. Открывайте его на ПК и сверяйте пункты.
+
+Что уже готово в проекте (делать НЕ нужно):
+  • секреты вынесены в .env (не в код)
+  • requirements.txt с версиями библиотек
+  • .gitignore (секреты/БД не улетят на GitHub)
+  • deploy/install.sh — установка на Ubuntu
+  • deploy/update.sh — обновление с GitHub
+  • deploy/preflight.py — проверка перед запуском
+  • deploy/br-bot.service — автозапуск
+  • фикс путей maps_BR / maps_br под Linux
+
+Вам нужно сделать только:
+  1) залить код на GitHub с компьютера
+  2) арендовать VPS и поставить бота скриптом
+  3) один раз заполнить .env на сервере и нажать start
+
+Рекомендуемый VPS (минимум):
+  • Ubuntu 22.04 или 24.04 LTS
+  • 2 GB RAM (лучше 4 GB — из‑за torch/easyocr)
+  • 2 vCPU
+  • 20+ GB SSD
+  • датацентр НЕ в РФ, если Telegram API режется (или сразу готовьте прокси)
+
+================================================================================
+ЧАСТЬ 0. ЧТО ПОДГОТОВИТЬ ЗАРАНЕЕ (5 минут)
+================================================================================
+
+0.1. Токен бота
+  • Откройте Telegram → найдите @BotFather
+  • /mybots → ваш бот → API Token
+  • Скопируйте строку вида: 1234567890:AA....оченьдлинная....
+  • Если токен раньше светился в коде — лучше /revoke и взять новый
+
+0.2. Ваш числовой Telegram ID (для ADMIN_ID)
+  • Напишите боту @userinfobot или @getmyid_bot
+  • Он ответит числом, например 1072979133
+  • Это и есть ADMIN_ID (не username!)
+
+0.3. Придумайте OWNER_RECOVERY_PASSWORD
+  • Длинный пароль только для команды /adminpass
+  • Пример формата:  Df9!kL2m_qx77_iznanka
+  • Запишите в парольный менеджер / блокнот офлайн
+  • Это НЕ пароль от GitHub и НЕ пароль от VPS
+
+0.4. Убедитесь, что локально бот уже работает с .env
+  • В папке проекта должен быть файл .env (он уже создавался)
+  • Запуск: run.bat  или  python bot.py
+  • Если .env нет: copy .env.example .env и заполните 3 обязательных поля
+
+================================================================================
+ЧАСТЬ 1. УСТАНОВКА GIT НА WINDOWS
+================================================================================
+
+1.1. Скачайте установщик
+  • Откройте браузер: https://git-scm.com/download/win
+  • Скачается 64-bit Git for Windows Setup
+
+1.2. Установка (можно тыкать Next почти везде)
+  • Next → путь по умолчанию (Program Files\Git)
+  • Редактор: любой (Nano / Notepad / VS Code)
+  • «Adjusting your PATH»: выберите
+      «Git from the command line and also from 3rd-party software»
+  • Остальное — Next / default
+  • Install → Finish
+
+1.3. Проверка
+  • Закройте ВСЕ окна PowerShell / CMD (чтобы подхватился PATH)
+  • Откройте НОВЫЙ PowerShell
+  • Команда:
+      git --version
+  • Должно вывести что-то вроде: git version 2.47.0.windows.1
+  • Если «не распознано» — перезагрузите ПК и повторите
+
+1.4. Имя и email для коммитов (один раз навсегда)
+      git config --global user.name "Ваше Имя"
+      git config --global user.email "ваш@email.com"
+  • Email может быть любым (можно тот же, что у GitHub)
+
+================================================================================
+ЧАСТЬ 2. АККАУНТ И РЕПОЗИТОРИЙ НА GITHUB
+================================================================================
+
+2.1. Аккаунт
+  • Зайдите на https://github.com
+  • Войдите или зарегистрируйтесь
+
+2.2. Создайте репозиторий
+  • Справа сверху «+» → New repository
+  • Repository name: например black-russia-bot
+  • Description: можно пусто
+  • Visibility: PRIVATE  ← обязательно Private
+  • ВАЖНО: НЕ ставьте галочки:
+      ☐ Add a README file
+      ☐ Add .gitignore
+      ☐ Choose a license
+    (у вас уже есть файлы локально — пустой репозиторий нужен чистым)
+  • Нажмите Create repository
+
+2.3. Скопируйте URL репозитория
+  • На странице нового репо будет адрес вида:
+      https://github.com/ВАШ_ЛОГИН/black-russia-bot.git
+  • Скопируйте его целиком (кнопка Code → HTTPS → copy)
+  • Дальше в инструкции вместо URL подставляйте СВОЙ
+
+================================================================================
+ЧАСТЬ 3. ТОКЕН ДОСТУПА GITHUB (чтобы push/clone работали)
+================================================================================
+
+GitHub больше не принимает обычный пароль от сайта при git push.
+Нужен Personal Access Token (PAT).
+
+3.1. Создайте PAT
+  • GitHub → ваш аватар (справа сверху) → Settings
+  • Внизу слева: Developer settings
+  • Personal access tokens → Tokens (classic) → Generate new token (classic)
+  • Note: vps-bot
+  • Expiration: 90 days (или больше — как удобно; потом обновить)
+  • Галочки (scopes):
+      ☑ repo   (полный доступ к private-репозиториям)
+  • Generate token
+  • СРАЗУ скопируйте токен (ghp_........) — второй раз его не покажут
+  • Сохраните в блокнот временно
+
+3.2. Как им пользоваться
+  • Когда git спросит Username → ваш логин GitHub
+  • Когда спросит Password → вставьте ТОКЕН (ghp_...), не пароль от сайта
+
+================================================================================
+ЧАСТЬ 4. ЗАЛИВКА КОДА С ПК НА GITHUB
+================================================================================
+
+4.1. Откройте PowerShell в папке проекта
+  • Win+R → powershell → Enter
+  • Команда:
+      cd C:\Users\Lenovo\black-russia-bot
+  • Проверка, что вы там:
+      dir
+    Должны увидеть: bot.py, deploy, HOSTING.txt, requirements.txt, .env.example
+
+4.2. Разрешите запуск скрипта (один раз, если Windows ругается)
+      Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+  • На вопрос подтверждения: Y → Enter
+
+4.3. Запуск готового скрипта пуша
+      .\deploy\push_github.ps1 -RepoUrl "https://github.com/ВАШ_ЛОГИН/black-russia-bot.git"
+  • Подставьте свой URL из шага 2.3
+  • Если спросит логин/пароль — см. часть 3 (PAT)
+
+4.4. Если скрипт не сработал — вручную (те же мелочи)
+      cd C:\Users\Lenovo\black-russia-bot
+      git init
+      git add .
+      git status
+  • В списке «Changes to be committed» НЕ должно быть:
+      .env
+      database.db
+      database.db-shm
+      database.db-wal
+  • Если .env вдруг есть в списке — СТОП:
+      git reset HEAD .env
+      и проверьте, что в .gitignore есть строка .env
+
+      git commit -m "Prepare bot for VPS hosting"
+      git branch -M main
+      git remote remove origin
+      git remote add origin https://github.com/ВАШ_ЛОГИН/black-russia-bot.git
+      git push -u origin main
+
+4.5. Проверка на сайте GitHub
+  • Откройте репозиторий в браузере
+  • Должны быть: bot.py, deploy/, HOSTING.txt, .env.example, finances/, maps_br/ ...
+  • НЕ должно быть файла .env
+  • НЕ должно быть database.db
+  • Если .env виден на GitHub — срочно удалите его из репо и смените BOT_TOKEN
+
+================================================================================
+ЧАСТЬ 5. АРЕНДА VPS И ПЕРВЫЙ ВХОД ПО SSH
+================================================================================
+
+5.1. Купите VPS у любого хостера (Timeweb, FirstVDS, Hetzner, Aeza, и т.д.)
+  • ОС: Ubuntu 22.04 / 24.04
+  • Запишите:
+      IP-адрес сервера (например 203.0.113.10)
+      пароль root  (или ключ SSH, если хостер так выдал)
+
+5.2. Подключение с Windows
+  Вариант А — встроенный OpenSSH (Windows 10/11):
+      ssh root@203.0.113.10
+    • Первый раз спросит: Are you sure you want to continue connecting?
+      напишите yes → Enter
+    • Потом введите пароль root (символы НЕ отображаются — это нормально)
+      Enter
+
+  Вариант Б — программа PuTTY
+    • Host Name: IP сервера
+    • Port: 22
+    • Connection type: SSH → Open
+    • login as: root
+    • password: пароль от панели хостера
+
+5.3. Вы должны увидеть приглашение вида:
+      root@hostname:~#
+  • Дальше все команды — уже НА СЕРВЕРЕ
+
+================================================================================
+ЧАСТЬ 6. КЛОНИРОВАНИЕ РЕПОЗИТОРИЯ НА VPS
+================================================================================
+
+6.1. Обновите пакеты и поставьте git
+      apt update
+      apt install -y git
+
+6.2. Клонируйте private-репозиторий во временную папку
+      cd /root
+      git clone https://github.com/ВАШ_ЛОГИН/black-russia-bot.git /root/black-russia-bot-src
+
+  • Username: логин GitHub
+  • Password: снова PAT (ghp_...), не пароль сайта
+
+6.3. Проверка клона
+      cd /root/black-russia-bot-src
+      ls
+  • Должны быть: bot.py  deploy  HOSTING.txt  requirements.txt  finances  ...
+
+6.4. Если git clone ругается на authentication
+  • Создайте новый PAT с правом repo (часть 3)
+  • Или сделайте Deploy Key (продвинутый вариант):
+      ssh-keygen -t ed25519 -C "vps" -f /root/.ssh/br_deploy -N ""
+      cat /root/.ssh/br_deploy.pub
+    → скопируйте строку на GitHub:
+      Repo → Settings → Deploy keys → Add deploy key → Read-only
+    → клонируйте по SSH:
+      GIT_SSH_COMMAND='ssh -i /root/.ssh/br_deploy -o IdentitiesOnly=yes' \
+        git clone git@github.com:ВАШ_ЛОГИН/black-russia-bot.git /root/black-russia-bot-src
+
+================================================================================
+ЧАСТЬ 7. АВТОУСТАНОВКА (venv + зависимости + systemd)
+================================================================================
+
+7.1. Запустите установщик
+      cd /root/black-russia-bot-src
+      bash deploy/install.sh
+
+  Что он сделает сам:
+    • apt: python3, venv, pip, git, rsync
+    • создаст пользователя Linux: botuser
+    • скопирует код в /home/botuser/black-russia-bot
+      (при этом .env и *.db с сервера не затрёт, если уже были)
+    • создаст виртуальное окружение .venv
+    • поставит все пакеты из requirements.txt
+      (torch/easyocr — долго, 5–20 минут, ждите)
+    • положит unit /etc/systemd/system/br-bot.service
+    • сделает systemctl enable br-bot (автозапуск после перезагрузки)
+    • создаст пустой .env из шаблона, если его ещё не было
+
+7.2. Если install.sh упал на pip/torch
+  • Нехватка RAM — купите VPS с 4 GB или добавьте swap:
+      fallocate -l 2G /swapfile
+      chmod 600 /swapfile
+      mkswap /swapfile
+      swapon /swapfile
+      echo '/swapfile none swap sw 0 0' >> /etc/fstab
+    затем снова:
+      bash deploy/install.sh
+
+================================================================================
+ЧАСТЬ 8. ЗАПОЛНЕНИЕ .env НА СЕРВЕРЕ (самый важный ручной шаг)
+================================================================================
+
+8.1. Откройте файл
+      nano /home/botuser/black-russia-bot/.env
+
+8.2. Заполните ОБЯЗАТЕЛЬНО (без кавычек, без пробелов вокруг =)
+      BOT_TOKEN=1234567890:AA................ ваш токен
+      ADMIN_ID=1072979133
+      OWNER_RECOVERY_PASSWORD=ваш_длинный_секрет
+
+8.3. Уже желательные строки для VPS (install.sh часто дописывает сам)
+      OCR_DEBUG_IMAGE=0
+      CPU_WORKERS=2
+      FINANCE_EASYOCR=lastresort
+
+  Пояснения:
+    OCR_DEBUG_IMAGE=0     — не писать debug_ocr.png на диск
+    CPU_WORKERS=2         — меньше нагрузка на слабый VPS
+    FINANCE_EASYOCR=lastresort — EasyOCR только если пиксельный OCR слаб
+
+8.4. Если Telegram с сервера не открывается (часто у РФ-хостеров)
+  добавьте строку:
+      TELEGRAM_PROXY=http://ЛОГИН:ПАРОЛЬ@ХОСТ:ПОРТ
+  или socks5:
+      TELEGRAM_PROXY=socks5://127.0.0.1:1080
+
+8.5. Сохранение в nano
+  • Ctrl+O  → Enter   (Write Out / сохранить)
+  • Ctrl+X             (выйти)
+
+8.6. Права на файл (на всякий случай)
+      chmod 600 /home/botuser/black-russia-bot/.env
+      chown botuser:botuser /home/botuser/black-russia-bot/.env
+
+8.7. (Опционально) перенос вашей локальной базы с Windows
+  Если хотите сохранить пользователей/подписки с ПК:
+    На Windows PowerShell:
+      scp C:\Users\Lenovo\black-russia-bot\database.db root@IP:/home/botuser/black-russia-bot/database.db
+    На VPS:
+      chown botuser:botuser /home/botuser/black-russia-bot/database.db
+  Если базу не копировать — бот создаст новую пустую.
+
+================================================================================
+ЧАСТЬ 9. ПРОВЕРКА И ПЕРВЫЙ ЗАПУСК
+================================================================================
+
+9.1. Preflight (должен написать RESULT: OK)
+      sudo -u botuser /home/botuser/black-russia-bot/.venv/bin/python \
+        /home/botuser/black-russia-bot/deploy/preflight.py
+
+  Если FAIL:
+    • нет BOT_TOKEN / ADMIN_ID → правьте .env (часть 8)
+    • нет osnova.png / Metka.png → код/ассеты не скопировались, смотрите
+      ls /home/botuser/black-russia-bot
+      ls /home/botuser/black-russia-bot/maps_br
+      (или maps_BR — скрипт понимает оба варианта)
+
+9.2. Запуск службы
+      systemctl start br-bot
+
+9.3. Статус
+      systemctl status br-bot
+  • Должно быть: Active: active (running) зелёным
+  • Выход из статуса: клавиша q
+
+9.4. Живые логи
+      journalctl -u br-bot -f
+  • Ищите строки:
+      Запуск Black Russia AI-бота
+      Webhook сброшен успешно
+      start polling
+  • Выход из логов: Ctrl+C  (бот при этом НЕ остановится)
+
+9.5. Проверка в Telegram
+  • Откройте вашего бота
+  • Нажмите /start
+  • Должен ответить как обычно
+  • Проверьте админ-панель со своего аккаунта (ADMIN_ID)
+
+9.6. Если в логах ошибка подключения к api.telegram.org
+  • Добавьте TELEGRAM_PROXY в .env (часть 8.4)
+  • Затем:
+      systemctl restart br-bot
+      journalctl -u br-bot -f
+
+================================================================================
+ЧАСТЬ 10. КАК ОБНОВЛЯТЬ БОТА ПОСЛЕ ПРАВОК КОДА
+================================================================================
+
+10.1. На компьютере (после любых изменений в коде)
+      cd C:\Users\Lenovo\black-russia-bot
+      git add .
+      git status
+      git commit -m "Кратко: что изменили"
+      git push
+
+10.2. На VPS
+      bash /home/botuser/black-russia-bot/deploy/update.sh
+  • Скрипт сделает: git pull → pip install -r requirements.txt →
+    preflight → systemctl restart br-bot
+
+10.3. .env и database.db при обновлении НЕ затираются
+
+================================================================================
+ЧАСТЬ 11. ПОВСЕДНЕВНОЕ УПРАВЛЕНИЕ
+================================================================================
+
+  Посмотреть статус:     systemctl status br-bot
+  Перезапустить:         systemctl restart br-bot
+  Остановить:            systemctl stop br-bot
+  Включить автозапуск:   systemctl enable br-bot
+  Выключить автозапуск:  systemctl disable br-bot
+  Последние 100 строк:   journalctl -u br-bot -n 100 --no-pager
+  Следить за логами:     journalctl -u br-bot -f
+
+  Ручной запуск (отладка, без systemd):
+      cd /home/botuser/black-russia-bot
+      sudo -u botuser bash deploy/start.sh
+    Остановка: Ctrl+C
+
+================================================================================
+ЧАСТЬ 12. ЧАСТЫЕ ПРОБЛЕМЫ И ЧТО ДЕЛАТЬ
+================================================================================
+
+P1. «git: command not found» на Windows
+  → переустановите Git, закройте/откройте PowerShell, или перезагрузите ПК
+
+P2. push просит пароль и пишет Authentication failed
+  → используйте PAT (часть 3), не пароль от github.com
+
+P3. На GitHub виден .env
+  → удалите файл из репозитория, смените BOT_TOKEN у BotFather,
+    проверьте .gitignore
+
+P4. systemctl status = failed / activating (auto-restart)
+  → journalctl -u br-bot -n 80 --no-pager
+  → чаще всего пустой BOT_TOKEN или нет .env
+
+P5. Preflight: нет maps_BR / osnova.png
+  → убедитесь, что папка карт попала в git push
+      (на ПК: dir maps_br)
+  → на сервере: ls /home/botuser/black-russia-bot | grep -i maps
+
+P6. Бот молчит, в логах timeout / ClientConnectorError
+  → TELEGRAM_PROXY в .env + restart
+
+P7. Сервер «убивает» процесс (OOM) на OCR
+  → CPU_WORKERS=1 и FINANCE_EASYOCR=0 или lastresort в .env
+  → или VPS с 4 GB RAM + swap (часть 7.2)
+
+P8. Забыли OWNER_RECOVERY_PASSWORD
+  → он только в .env на сервере/ПК; из кода его уже не достать
+  → задайте новый в .env и restart; команда /adminpass сменится
+
+================================================================================
+ЧАСТЬ 13. КАРТА ФАЙЛОВ ДЕПЛОЯ
+================================================================================
+
+  HOSTING.txt              ← эта инструкция
+  .env.example             ← шаблон секретов (можно в git)
+  .env                     ← СЕКРЕТЫ (только локально и на VPS, не в git)
+  .gitignore               ← что нельзя пушить
+  requirements.txt         ← библиотеки с версиями
+  run.bat                  ← локальный запуск на Windows
+  deploy/install.sh        ← первичная установка Ubuntu
+  deploy/update.sh         ← обновление с GitHub
+  deploy/start.sh          ← ручной запуск
+  deploy/preflight.py      ← проверка готовности
+  deploy/br-bot.service    ← systemd unit
+  deploy/push_github.ps1   ← первый push с Windows
+
+================================================================================
+  КРАТКАЯ ШПАРГАЛКА (когда уже всё делали один раз)
+================================================================================
+
+  ПК:
+    git add . && git commit -m "fix" && git push
+
+  VPS:
+    bash /home/botuser/black-russia-bot/deploy/update.sh
+    journalctl -u br-bot -f
+
+================================================================================
+Конец инструкции. Если застряли — смотрите номер части (1–12) и логи journalctl.
+================================================================================

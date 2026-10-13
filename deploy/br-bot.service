@@ -1,0 +1,25 @@
+[Unit]
+Description=Black Russia Telegram Bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=botuser
+Group=botuser
+WorkingDirectory=/home/botuser/black-russia-bot
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=-/home/botuser/black-russia-bot/.env
+ExecStartPre=/home/botuser/black-russia-bot/.venv/bin/python /home/botuser/black-russia-bot/deploy/preflight.py
+ExecStart=/home/botuser/black-russia-bot/.venv/bin/python /home/botuser/black-russia-bot/bot.py
+Restart=always
+RestartSec=5
+# Не рвём длинный OCR на kill
+TimeoutStopSec=30
+
+# Базовая изоляция
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

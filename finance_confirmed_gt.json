@@ -1,0 +1,662 @@
+{
+  "24na7/3.png": {
+    "best": 2367700,
+    "worst": 178360,
+    "avg": 828662,
+    "source": "confirmed"
+  },
+  "24na7/6.png": {
+    "best": 2230679,
+    "worst": 235780,
+    "avg": 1859205,
+    "source": "confirmed"
+  },
+  "24na7/8.png": {
+    "best": 834890,
+    "worst": 13115,
+    "avg": 184680,
+    "source": "confirmed"
+  },
+  "24na7/10.png": {
+    "best": 1182965,
+    "worst": 64575,
+    "avg": 712305,
+    "source": "confirmed"
+  },
+  "24na7/13.png": {
+    "best": 1113770,
+    "worst": 5740,
+    "avg": 739070,
+    "source": "confirmed"
+  },
+  "24na7/15.png": {
+    "best": 309540,
+    "worst": 3255,
+    "avg": 176515,
+    "source": "confirmed"
+  },
+  "24na7/16.png": {
+    "best": 415905,
+    "worst": 114940,
+    "avg": 265841,
+    "source": "manual_gt"
+  },
+  "24na7/18.png": {
+    "best": 644980,
+    "worst": 15610,
+    "avg": 337610,
+    "source": "manual_gt"
+  },
+  "24na7/20.png": {
+    "best": 873005,
+    "worst": 134746,
+    "avg": 516408,
+    "source": "manual_gt"
+  },
+  "24na7/21.png": {
+    "best": 788305,
+    "worst": 4076,
+    "avg": 184444,
+    "source": "confirmed"
+  },
+  "24na7/22.png": {
+    "best": 893015,
+    "worst": 102109,
+    "avg": 491996,
+    "source": "ok_match"
+  },
+  "24na7/23.png": {
+    "best": 13044465,
+    "worst": 6937000,
+    "avg": 9463696,
+    "source": "manual_gt"
+  },
+  "24na7/24.png": {
+    "best": 670950,
+    "worst": 46512,
+    "avg": 186466,
+    "source": "ok_match"
+  },
+  "24na7/26.png": {
+    "best": 893459,
+    "worst": 5635,
+    "avg": 547909,
+    "source": "manual_gt"
+  },
+  "24na7/36.png": {
+    "best": 3297980,
+    "worst": 1218455,
+    "avg": 1870634,
+    "source": "ok_match"
+  },
+  "24na7/39.png": {
+    "best": 362059,
+    "worst": 2531,
+    "avg": 127374,
+    "source": "confirmed"
+  },
+  "24na7/40.png": {
+    "best": 927865,
+    "worst": 6545,
+    "avg": 439038,
+    "source": "manual_gt"
+  },
+  "24na7/57.png": {
+    "best": 609770,
+    "worst": 6370,
+    "avg": 365744,
+    "source": "manual_gt"
+  },
+  "24na7/58.png": {
+    "best": 4262685,
+    "worst": 752885,
+    "avg": 2415057,
+    "source": "manual_gt"
+  },
+  "24na7/63.png": {
+    "best": 853685,
+    "worst": 173686,
+    "avg": 534753,
+    "source": "ok_match"
+  },
+  "24na7/64.png": {
+    "best": 497570,
+    "worst": 12950,
+    "avg": 242078,
+    "source": "confirmed"
+  },
+  "24na7/66.png": {
+    "best": 456190,
+    "worst": 29820,
+    "avg": 213892,
+    "source": "ok_match"
+  },
+  "24na7/71.png": {
+    "best": 3530536,
+    "worst": 30415,
+    "avg": 1473078,
+    "source": "manual_gt"
+  },
+  "24na7/82.png": {
+    "best": 7304570,
+    "worst": 1802115,
+    "avg": 3993196,
+    "source": "ok_match"
+  },
+  "24na7/97.png": {
+    "best": 293125,
+    "worst": 210,
+    "avg": 50483,
+    "source": "manual_gt"
+  },
+  "24na7/99.png": {
+    "best": 897680,
+    "worst": 54069,
+    "avg": 282623,
+    "source": "confirmed"
+  },
+  "24na7/100.png": {
+    "best": 243600,
+    "worst": 3657,
+    "avg": 132617,
+    "source": "ok_match"
+  },
+  "24na7/101.png": {
+    "best": 50170,
+    "worst": 960,
+    "avg": 15831,
+    "source": "ok_match"
+  },
+  "24na7/105.png": {
+    "best": 1077615,
+    "worst": 53900,
+    "avg": 761301,
+    "source": "confirmed"
+  },
+  "24na7/106.png": {
+    "best": 344645,
+    "worst": 4407,
+    "avg": 153149,
+    "source": "ok_match"
+  },
+  "24na7/107.png": {
+    "best": 317695,
+    "worst": 25704,
+    "avg": 156392,
+    "source": "ok_match"
+  },
+  "24na7/108.png": {
+    "best": 209013,
+    "worst": 13615,
+    "avg": 82620,
+    "source": "manual_gt"
+  },
+  "24na7/111.png": {
+    "best": 312130,
+    "worst": 17760,
+    "avg": 160097,
+    "source": "ok_match"
+  },
+  "24na7/123.png": {
+    "best": 813862,
+    "worst": 222184,
+    "avg": 547329,
+    "source": "confirmed"
+  },
+  "aksi/31.png": {
+    "best": 2017450,
+    "worst": 759650,
+    "avg": 1228388,
+    "source": "manual_gt"
+  },
+  "aksi/32.png": {
+    "best": 602600,
+    "worst": 90550,
+    "avg": 327946,
+    "source": "ok_match"
+  },
+  "aksi/69.png": {
+    "best": 412500,
+    "worst": 57950,
+    "avg": 199536,
+    "source": "manual_gt"
+  },
+  "aksi/77.png": {
+    "best": 364500,
+    "worst": 2000,
+    "avg": 129535,
+    "source": "manual_gt"
+  },
+  "aksi/119.png": {
+    "best": 177520,
+    "worst": 500,
+    "avg": 47588,
+    "source": "confirmed"
+  },
+  "amuniciya/14.png": {
+    "best": 11006060,
+    "worst": 1104470,
+    "avg": 8874272,
+    "source": "manual_gt"
+  },
+  "amuniciya/19.png": {
+    "best": 4268980,
+    "worst": 854660,
+    "avg": 2363768,
+    "source": "ok_match"
+  },
+  "amuniciya/65.png": {
+    "best": 5831720,
+    "worst": 1469450,
+    "avg": 3763978,
+    "source": "manual_gt"
+  },
+  "amuniciya/73.png": {
+    "best": 2367700,
+    "worst": 178360,
+    "avg": 828662,
+    "source": "manual_gt"
+  },
+  "amuniciya/76.png": {
+    "best": 7846290,
+    "worst": 442550,
+    "avg": 3122827,
+    "source": "manual_gt"
+  },
+  "amuniciya/104.png": {
+    "best": 10116900,
+    "worst": 207500,
+    "avg": 5429430,
+    "source": "manual_gt"
+  },
+  "amuniciya/118.png": {
+    "best": 3016350,
+    "worst": 46800,
+    "avg": 1056918,
+    "source": "manual_gt"
+  },
+  "auto/0.png": {
+    "best": 1505820,
+    "worst": 187470,
+    "avg": 1160162,
+    "source": "manual_gt"
+  },
+  "auto/27.png": {
+    "best": 3760200,
+    "worst": 193800,
+    "avg": 2405785,
+    "source": "ok_match"
+  },
+  "auto/28.png": {
+    "best": 21201000,
+    "worst": 10110000,
+    "avg": 15639784,
+    "source": "ok_match"
+  },
+  "auto/38.png": {
+    "best": 2514000,
+    "worst": 390000,
+    "avg": 1437071,
+    "source": "ok_match"
+  },
+  "auto/41.png": {
+    "best": 1801200,
+    "worst": 33600,
+    "avg": 471134,
+    "source": "manual_gt"
+  },
+  "auto/75.png": {
+    "best": 1590000,
+    "worst": 36000,
+    "avg": 632625,
+    "source": "manual_gt"
+  },
+  "azc/200.png": {
+    "best": 884700,
+    "worst": 22400,
+    "avg": 580982,
+    "source": "confirmed"
+  },
+  "azc/201.png": {
+    "best": 1067255,
+    "worst": 59472,
+    "avg": 484103,
+    "source": "confirmed"
+  },
+  "azc/202.png": {
+    "best": 535100,
+    "worst": 32800,
+    "avg": 335065,
+    "source": "confirmed"
+  },
+  "azc/203.png": {
+    "best": 2982600,
+    "worst": 235300,
+    "avg": 2294394,
+    "source": "confirmed"
+  },
+  "azc/204.png": {
+    "best": 2709200,
+    "worst": 142700,
+    "avg": 1681307,
+    "source": "confirmed"
+  },
+  "azc/205.png": {
+    "best": 2145700,
+    "worst": 33600,
+    "avg": 1178257,
+    "source": "confirmed"
+  },
+  "azc/206.png": {
+    "best": 861500,
+    "worst": 16900,
+    "avg": 569366,
+    "source": "confirmed"
+  },
+  "azc/207.png": {
+    "best": 2779100,
+    "worst": 721400,
+    "avg": 2119800,
+    "source": "confirmed"
+  },
+  "azc/208.png": {
+    "best": 712700,
+    "worst": 24000,
+    "avg": 387349,
+    "source": "confirmed"
+  },
+  "azc/209.png": {
+    "best": 1016800,
+    "worst": 41000,
+    "avg": 805640,
+    "source": "confirmed"
+  },
+  "larki/44.png": {
+    "best": 61900,
+    "worst": 5780,
+    "avg": 29658,
+    "source": "manual_gt"
+  },
+  "larki/45.png": {
+    "best": 85040,
+    "worst": 610,
+    "avg": 38353,
+    "source": "manual_gt"
+  },
+  "larki/48.png": {
+    "best": 96370,
+    "worst": 15410,
+    "avg": 55320,
+    "source": "manual_gt"
+  },
+  "larki/49.png": {
+    "best": 114120,
+    "worst": 120,
+    "avg": 52915,
+    "source": "manual_gt"
+  },
+  "larki/50.png": {
+    "best": 299190,
+    "worst": 99400,
+    "avg": 197436,
+    "source": "ok_match"
+  },
+  "larki/51.png": {
+    "best": 41840,
+    "worst": 5045,
+    "avg": 22887,
+    "source": "ok_match"
+  },
+  "larki/52.png": {
+    "best": 68300,
+    "worst": 680,
+    "avg": 33961,
+    "source": "ok_match"
+  },
+  "larki/53.png": {
+    "best": 54897,
+    "worst": 1380,
+    "avg": 24258,
+    "source": "confirmed"
+  },
+  "larki/54.png": {
+    "best": 38140,
+    "worst": 305,
+    "avg": 16969,
+    "source": "confirmed"
+  },
+  "larki/55.png": {
+    "best": 121610,
+    "worst": 49025,
+    "avg": 75338,
+    "source": "ok_match"
+  },
+  "larki/70.png": {
+    "best": 26810,
+    "worst": 1360,
+    "avg": 14673,
+    "source": "ok_match"
+  },
+  "larki/110.png": {
+    "best": 132670,
+    "worst": 6840,
+    "avg": 87786,
+    "source": "manual_gt"
+  },
+  "larki/117.png": {
+    "best": 85420,
+    "worst": 21095,
+    "avg": 56000,
+    "source": "manual_gt"
+  },
+  "masterskaya/83.png": {
+    "best": 200830,
+    "worst": 2200,
+    "avg": 42989,
+    "source": "manual_gt"
+  },
+  "masterskaya/86.png": {
+    "best": 1093750,
+    "worst": 53036,
+    "avg": 476278,
+    "source": "manual_gt"
+  },
+  "masterskaya/103.png": {
+    "best": 124085,
+    "worst": 330,
+    "avg": 26872,
+    "source": "ok_match"
+  },
+  "odezda/1.png": {
+    "best": 72265,
+    "worst": 1460,
+    "avg": 19181,
+    "source": "manual_gt"
+  },
+  "odezda/5.png": {
+    "best": 254019,
+    "worst": 1034,
+    "avg": 77089,
+    "source": "ok_match"
+  },
+  "odezda/9.png": {
+    "best": 1420995,
+    "worst": 584,
+    "avg": 375079,
+    "source": "manual_gt"
+  },
+  "odezda/67.png": {
+    "best": 92182,
+    "worst": 1625,
+    "avg": 26524,
+    "source": "manual_gt"
+  },
+  "odezda/72.png": {
+    "best": 6990,
+    "worst": 146,
+    "avg": 2215,
+    "source": "ok_match"
+  },
+  "odezda/120.png": {
+    "best": 42231,
+    "worst": 584,
+    "avg": 9824,
+    "source": "manual_gt"
+  },
+  "pvz/88.png": {
+    "best": 438520,
+    "worst": 2854,
+    "avg": 107885,
+    "source": "manual_gt"
+  },
+  "pvz/89.png": {
+    "best": 176760,
+    "worst": 57345,
+    "avg": 109857,
+    "source": "ok_match"
+  },
+  "pvz/90.png": {
+    "best": 464490,
+    "worst": 35015,
+    "avg": 216081,
+    "source": "manual_gt"
+  },
+  "pvz/91.png": {
+    "best": 213164,
+    "worst": 805,
+    "avg": 63924,
+    "source": "manual_gt"
+  },
+  "pvz/92.png": {
+    "best": 217552,
+    "worst": 19018,
+    "avg": 112892,
+    "source": "manual_gt"
+  },
+  "pvz/93.png": {
+    "best": 247995,
+    "worst": 20000,
+    "avg": 138415,
+    "source": "ok_match"
+  },
+  "pvz/94.png": {
+    "best": 318050,
+    "worst": 25050,
+    "avg": 159505,
+    "source": "manual_gt"
+  },
+  "pvz/96.png": {
+    "best": 122820,
+    "worst": 100,
+    "avg": 30004,
+    "source": "confirmed"
+  },
+  "pvz/102.png": {
+    "best": 11955345,
+    "worst": 105,
+    "avg": 2814495,
+    "source": "confirmed"
+  },
+  "pvz/112.png": {
+    "best": 1302525,
+    "worst": 80120,
+    "avg": 464456,
+    "source": "manual_gt"
+  },
+  "pvz/116.png": {
+    "best": 389105,
+    "worst": 28443,
+    "avg": 136549,
+    "source": "ok_match"
+  },
+  "razvlecheniya/30.png": {
+    "best": 33014816,
+    "worst": 7656106,
+    "avg": 17586248,
+    "source": "confirmed"
+  },
+  "razvlecheniya/62.png": {
+    "best": 789100,
+    "worst": 265700,
+    "avg": 488554,
+    "source": "confirmed"
+  },
+  "ribolovnie/78.png": {
+    "best": 252000,
+    "worst": 9520,
+    "avg": 68458,
+    "source": "confirmed"
+  },
+  "ribolovnie/79.png": {
+    "best": 420490,
+    "worst": 9800,
+    "avg": 154336,
+    "source": "confirmed"
+  },
+  "ribolovnie/80.png": {
+    "best": 179200,
+    "worst": 9485,
+    "avg": 84970,
+    "source": "confirmed"
+  },
+  "ribolovnie/81.png": {
+    "best": 476490,
+    "worst": 25620,
+    "avg": 145192,
+    "source": "confirmed"
+  },
+  "sto/29.png": {
+    "best": 3445105,
+    "worst": 8108,
+    "avg": 1520666,
+    "source": "confirmed"
+  },
+  "sto/33.png": {
+    "best": 23725641,
+    "worst": 1659788,
+    "avg": 15137428,
+    "source": "confirmed"
+  },
+  "sto/34.png": {
+    "best": 12093800,
+    "worst": 419500,
+    "avg": 7826764,
+    "source": "confirmed"
+  },
+  "sto/35.png": {
+    "best": 71826362,
+    "worst": 6344485,
+    "avg": 45261939,
+    "source": "confirmed"
+  },
+  "taksoparki/60.png": {
+    "best": 1859176,
+    "worst": 89484,
+    "avg": 1348109,
+    "source": "confirmed"
+  },
+  "taksoparki/61.png": {
+    "best": 397112,
+    "worst": 120907,
+    "avg": 205879,
+    "source": "confirmed"
+  },
+  "zakusochnie/2.png": {
+    "best": 90956,
+    "worst": 4655,
+    "avg": 56628,
+    "source": "confirmed"
+  },
+  "zakusochnie/109.png": {
+    "best": 15992,
+    "worst": 4880,
+    "avg": 8667,
+    "source": "confirmed"
+  },
+  "zakusochnie/114.png": {
+    "best": 19154,
+    "worst": 1007,
+    "avg": 7265,
+    "source": "confirmed"
+  }
+}

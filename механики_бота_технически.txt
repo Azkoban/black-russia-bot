@@ -1,0 +1,431 @@
+================================================================================
+  BLACK RUSSIA IZNANKA MAP — МЕХАНИКИ + ТЕХНИЧЕСКАЯ МЕХАНИКА И ПАПКИ
+================================================================================
+Подробный справочник: что делает бот, как устроено внутри, какие файлы/папки
+за что отвечают. Дополняет «механики_бота.txt» (пользовательский обзор).
+
+
+--------------------------------------------------------------------------------
+0. СТЕК И ТОЧКА ВХОДА
+--------------------------------------------------------------------------------
+• Язык: Python 3
+• Фреймворк бота: aiogram 3 (Dispatcher, FSM, middleware)
+• БД: SQLite (файл database.db) + async-слой aiosqlite (db.py, пул соединений)
+• Картинки: Pillow; OCR: OpenCV + numpy + EasyOCR (опционально при наличии)
+• Отчёты: pandas + openpyxl
+• Зависимости: requirements.txt
+• Главный процесс: bot.py → asyncio.run(main()) → polling Telegram
+• Запуск Windows: run.bat (если используется)
+
+
+--------------------------------------------------------------------------------
+1. КОРНЕВЫЕ ФАЙЛЫ ПРОЕКТА
+--------------------------------------------------------------------------------
+bot.py
+  Ядро: хендлеры, FSM-состояния, OCR, карты, админка, mute, техработы,
+  рассылка, временная админка, калькулятор, баттл, профиль, предложка.
+  Константы ADMIN_ID, BOT_TOKEN, пути, SUBDIRS_MAP, BUSINESS_SEED_IDS,
+  BUSINESS_LOCATIONS, список SERVERS_*.
+
+db.py
+  Async-пул к SQLite (WAL), обёртки ensure_user / get_biz / профиль и т.д.
+  Синхронный sqlite3 в bot.py остаётся для скриптов и части админ-логики.
+
+health_check.py
+  Проверка целостности: py_compile, AST, JSON, PRAGMA integrity_check,
+  выборка/все PNG, импорт модулей. Режимы: обычный и --full.
+  Вызывается ночью 00:00–00:30 и командами /healthcheck, /fullcheck.
+
+database.db
+  Живая база: users, businesses, user_businesses, suggested_finances,
+  sponsors, user_subscriptions, moderators, finance_recalc_counts,
+  finance_ocr_reports, finance_ocr_cache (или аналог в meta),
+  temp_admins, user_mutes, broadcasts, broadcast_deliveries, bot_meta.
+
+finance_confirmed_gt.json
+  «Эталон» best/worst/avg по путям вида «24na7/99.png».
+  При обычном calc приоритетнее кэша OCR; при deep-перерасчёте после
+  BW-прохода может снова применяться.
+
+requirements.txt — пакеты Python.
+run.bat — удобный запуск на Windows.
+
+Вспомогательные / оффлайн-скрипты:
+  map_indexer.py      — индексация/координаты карт
+  render_all_maps.py  — пакетный рендер карт
+  report_ocr_finance.py — отчёты/документация по OCR-финкам
+  _verify_markers.py  — проверка маркеров на картах
+  load_test.py        — нагрузочный тест без Telegram (мок API)
+  build.py            — сборочные утилиты
+  remove_metka_bg.py  — удаление фона у Metka.png (GPS-пин)
+
+Справки для /txt:
+  механики_бота.txt
+  механики_бота_технически.txt
+
+Артефакты проверок (можно не коммитить):
+  health_check_last.json, health_check_last.txt,
+  finance_audit_report.*, finance_ocr_*.json(l),
+  load_test_report.json, users_report.xlsx (после выгрузки), bot_stderr.log,
+  Metka_with_bg.png (бэкап метки до удаления фона)
+
+
+--------------------------------------------------------------------------------
+2. ПАПКИ ДАННЫХ (ЧТО ГДЕ ЛЕЖИТ)
+--------------------------------------------------------------------------------
+
+finances/
+  Основная база скринов финансовых статистик.
+  Подпапки = категории (латиница), маппинг из bot.SUBDIRS_MAP:
+
+    pvz            ← 📦 ПВЗ
+    24na7          ← 🏪 24/7
+    larki          ← 🍔 Ларек с едой
+    odezda         ← 👕 Одежда
+    masterskaya    ← 🛠️ Мастерская (крафт)
+    zakusochnie    ← 🍕 Закусочные
+    ribolovnie     ← 🎣 Рыболовный магазин
+    amuniciya      ← ⚔️ Амуниция
+    aksi           ← 💍 Аксессуары
+    auto           ← 🚗 Автосалоны
+    sto            ← 🔧 СТО
+    taksoparki     ← 🚖 Таксопарки
+    razvlecheniya  ← 🥂 Развлечения
+    azc            ← ⛽ АЗС
+
+  Файлы: <biz_id>.png  (например finances/24na7/99.png;
+         для АЗС — finances/azc/200.png … 209.png)
+  Путь в коде: finance_image_path(biz_id, cat_name) → finances/<subdir>/<id>.png
+  has_finance_stats() — os.path.isfile(...)
+
+finances/temp/
+  Временные файлы (предложки до модерации, служебные tmp health_check).
+  После approve файл копируется в нужную подпапку finances/ или в servera/.
+
+maps_BR/
+  Живые «подложки» категорий + osnova.png (базовая карта 2560×2560).
+  Файлы вида pvz.png, 24na7.png, auto.png… — слой категории.
+  AZC.png — слой АЗС с метками заправок (~2800×2800); только источник OCR.
+  При запросе карты бизнеса (включая АЗС) бот:
+    1) читает координаты из БД (pos_x, pos_y);
+    2) generate_live_biz_map() кропает osnova + ставит Metka.png;
+    3) apply_watermark();
+    4) отдаёт в Telegram; temp удаляется.
+  Для категории ⛽ АЗС:
+    • вход → обычное меню «ПОИСК»;
+    • карта мгновенно из maps_BR/azs_ready/{0..9}.png (watermark);
+    • офлайн: python fix_azs_ready.py
+      tip на AZC → stretch/affine → pos на osnova → Metka на osnova;
+      сетки: azs_ready/_compare/grid_azc.png, grid_osnova.png;
+      mapping: azs_ready/azc_to_osnova_mapping.json;
+    • coords.json → pos_x/pos_y 200–209 при старте бота.
+  maps_BR_bak_res/ — бэкап/резерв ресурсов карт (не основной runtime-путь).
+  maps/ — legacy; для выдачи карт больше не используется (см. init_category_folders).
+
+Metka.png (корень проекта)
+  Иконка GPS-пина (RGBA, фон прозрачный). Остриё = самый нижний
+  непрозрачный пиксель; он кладётся точно в (pos_x, pos_y).
+  Высота на карте: METKA_DRAW_HEIGHT (сейчас 120).
+  remove_metka_bg.py — скрипт снятия чёрного фона с новой метки.
+
+servera/
+  Архив финок по игровым серверам. Подпапка = имя сервера латиницей
+  (RED, BLUE, MOSCOW, TOMSK, … — полный список SERVERS_LIST в bot.py).
+  Сюда попадают скрины, принятые модератором как «на сервер», а не в общую
+  базу finances/.
+
+render_check/, _diag/, _diag111/
+  Диагностика/проверка рендера (служебные, не обязательны для работы бота).
+
+__pycache__/
+  Кэш байткода Python — служебное.
+
+
+--------------------------------------------------------------------------------
+3. БАЗА ДАННЫХ (СХЕМА СМЫСЛОВ)
+--------------------------------------------------------------------------------
+users
+  user_id, username, даты/активность. ensure_user обновляет last_activity
+  с TTL, чтобы не долбить диск на каждом апдейте.
+
+businesses
+  id, category, location, sub_type, base_income, pos_x, pos_y…
+  Сидится из BUSINESS_SEED_IDS / BUSINESS_LOCATIONS / BUSINESS_BOOTSTRAP
+  при init_businesses_table().
+  АЗС: игровые №0–9 нельзя хранить как id 0–9 (уже заняты автосалоном/24/7…).
+  Поэтому в БД: id 200–209, category=«⛽ АЗС»; пользователю показываем 0–9
+  (resolve_entered_biz_id / format_biz_number / azs_db_id / azs_display_id).
+  Локации АЗС — словарь AZS_LOCATIONS / AZS_SUB_TYPES (не BUSINESS_LOCATIONS),
+  чтобы не перезаписать Арзамас/Южный у старых точек с теми же цифрами.
+
+user_businesses
+  Трекер слёта: user_id → biz_id, paid_days, added_timestamp.
+  Дата слёта = added + paid_days; уведомление за ~24ч.
+
+suggested_finances
+  Очередь предложек: user, biz_id, server_name, file_path, status
+  (pending / approved_main / approved_server / rejected), причина и т.д.
+
+sponsors + user_subscriptions
+  Обязательные каналы и факт подписки (для гейта и Excel).
+
+moderators
+  mod_id — постоянные модераторы (is_moderator / is_staff).
+
+finance_recalc_counts
+  Счётчик перерасчётов user×biz (для порога жалобы).
+
+finance_ocr_reports
+  Очередь OCR-жалоб: pending/resolved, best/worst/avg, recalc_count…
+  Одна логическая жалоба на biz_id (антиспам).
+
+temp_admins
+  user_id, expires_at, granted_by — временная полная админка.
+  is_admin = owner OR незакрытый temp_admin.
+
+user_mutes
+  user_id, expires_at, reason, muted_by.
+  MuteGuardMiddleware + таймеры уведомления об окончании.
+
+broadcasts + broadcast_deliveries
+  Рассылка: id рассылки → список (user_id, message_id) для массового удаления.
+
+bot_meta
+  Ключ-значение: emergency_stop, last_maintenance_date,
+  ocr_admin_notify_tier, last_maintenance_errors…
+
+
+--------------------------------------------------------------------------------
+4. СЛОИ ОБРАБОТКИ АПДЕЙТОВ (MIDDLEWARE)
+--------------------------------------------------------------------------------
+Порядок (упрощённо):
+  1) ThrottlingMiddleware — антифлуд message/callback отдельно.
+  2) MaintenanceGuardMiddleware — /stopbot или окно 00:00–00:30:
+       пользователям вежливый текст; is_owner всегда проходит.
+  3) MuteGuardMiddleware — активный мут: пересчёт оставшегося времени +
+       причина; по истечении — снятие и «бот снова доступен».
+  4) TimingMiddleware — логирование медленных апдейтов.
+  5) Хендлеры aiogram + FSM (MemoryStorage или Redis при FSM_STORAGE=redis).
+
+Тяжёлое (OCR, watermark, Excel, рендер карт) уходит в thread pool
+через run_cpu() под семафором CPU_WORKERS.
+
+
+--------------------------------------------------------------------------------
+5. ПОЛЬЗОВАТЕЛЬСКИЕ МЕХАНИКИ → КОД
+--------------------------------------------------------------------------------
+
+5.1. Поиск / карта
+  Callback cat_<категория> → меню номеров → Message с цифрами
+  → get_biz_card_data(_async) → generate_live_biz_map / build_live_map_photo
+  → get_card_kb (fin_ / calc_ / battle_ / show_map_back_).
+
+5.2. Финка (📊)
+  fin_<id> → finance_image_path + watermark → edit_media / send photo.
+  Нет файла → reply_no_finance_stats + кнопка suggest_fin.
+
+5.3. Калькулятор (🧮)
+  calc_<id> → extract_real_finance_data(path, base_income, force_rescan=False)
+  Приоритеты данных:
+    (1) finance_confirmed_gt.json по относительному пути;
+    (2) OCR-кэш по mtime файла;
+    (3) пиксельный разбор + EasyOCR fallback.
+  Формула «чистой» прибыли в подписи результата (налог/затраты) —
+  в хендлере calc (не путать с сырыми best/worst/avg с картинки).
+
+5.4. Перерасчёт
+  recalc_<id> → force_rescan=True:
+    инвалидация кэша, deep EasyOCR, BW-фильтр текста, сверка экстремумов
+    (_audit_rescan_extremes), затем снова GT при наличии.
+  register_finance_recalc():
+    счётчик++; при count >= OCR_COMPLAINT_AFTER_RECALCS (3) —
+    создать/обновить одну finance_ocr_reports на biz_id.
+  maybe_notify_staff_ocr_queue() — push только на порогах
+  OCR_ADMIN_NOTIFY_THRESHOLDS (10, 25) через bot_meta ocr_admin_notify_tier.
+  Кнопка OCR в /admin — с 1 pending (count_pending_ocr_reports).
+
+5.5. Баттл
+  battle_<id> → FSM waiting_compare_id → второй ID → сравнение финок
+  (оба must have has_finance_stats).
+
+5.6. Профиль / слет
+  open_profile / reply «Профиль» → build_profile_view_async.
+  add_my_biz → waiting_add_biz_id → waiting_add_paid_days → запись
+  в user_businesses. Фоновая/проверка даты слёта шлёт ЛС за сутки.
+
+5.7. Предложка
+  FSM: waiting_suggest_biz_id → waiting_suggest_server (normalize_server_name
+  + SERVERS_SET) → waiting_suggest_photo → файл в finances/temp + строка
+  suggested_finances. Админ: approve main → finances/<subdir>/<id>.png;
+  approve server → servera/<SERVER>/<file>; reject → reason FSM.
+
+5.8. Гейт подписок
+  get_unsubscribed_sponsors / sync_user_subscriptions через Telegram
+  get_chat_member; недостающие каналы — инлайн URL + «проверить».
+
+
+--------------------------------------------------------------------------------
+6. АДМИНКА И КОМАНДЫ (ТЕХНИЧЕСКИ)
+--------------------------------------------------------------------------------
+/admin
+  is_staff → wipe_private_chat (удаление последних ~120 message_id назад)
+  → текст _admin_home_text + admin_panel_kb.
+  Модер: урезанная клавиатура. Админ: полный набор callback_data:
+    admin_export_excel, admin_moderation, admin_ocr_reports,
+    admin_broadcast, admin_temp_admin, admin_staff, admin_sponsors, admin_exit.
+
+Рассылка
+  FSM waiting_broadcast_content → copy_message всем user_id из users
+  (кроме админа) → broadcast_deliveries → кнопка bcast_del_<id>
+  → delete_message по сохранённым message_id.
+
+Временная админка
+  waiting_temp_admin_user → resolve_user_ref → waiting_temp_admin_minutes
+  → grant_temp_admin (UPSERT temp_admins) → ЛС получателю.
+  is_admin() чистит просроченные записи.
+
+/mute /unmute
+  Staff FSM; set_user_mute / clear_user_mute; schedule_mute_expiry
+  (asyncio-задача на expires_at); restore_mute_expiry_tasks() при старте.
+
+/stopbot /startbot
+  set_emergency_stop → bot_meta emergency_stop; флаг в памяти.
+  Только is_owner.
+
+/healthcheck /fullcheck
+  subprocess: python health_check.py [--full] --out health_check_last.json
+  Таймауты: 25 мин / 45 мин. Отчёт в чат + JSON document.
+
+Плановые техработы
+  scheduled_maintenance_loop() с main():
+    ждать 00:00 → _run_scheduled_maintenance_once → health_check
+    → отчёт ADMIN_ID → спать до 00:30.
+  is_scheduled_maintenance_now() смотрит локальные часы хоста.
+
+
+--------------------------------------------------------------------------------
+7. OCR — КАК УСТРОЕНО ГЛУБЖЕ
+--------------------------------------------------------------------------------
+extract_real_finance_data(image_path, base_income, force_rescan):
+  • Детект модалки/размера скрина, upscale, колонка сумм.
+  • Пиксельное сравнение цифр с эталонами (Hamming).
+  • EasyOCR: склейка цифр около «руб», отсечение мусорных экстремумов,
+    починка усечённых сумм (_is_truncated_amount и др.).
+  • force_rescan: _finance_bw_text_filter (чёрный текст / белый фон),
+    больше кропов, _audit_rescan_extremes для best/worst.
+  • Кэш по (mtime, size) файла — повторный calc быстрый.
+  • GT из finance_confirmed_gt.json ключ = относительный путь
+    finances/... → «24na7/99.png».
+
+Жалобы не равны «ошибке OCR в моменте»: это продуктовый сигнал
+«пользователь N раз пересчитал и недоволен» → очередь staff.
+
+
+--------------------------------------------------------------------------------
+8. КАРТЫ — КАК УСТРОЕНО ГЛУБЖЕ
+--------------------------------------------------------------------------------
+• MAP_CANONICAL_SIZE = 2560 (координаты pos_x/pos_y в этой системе для osnova).
+• OSNOVA_MAP_PATH = maps_BR/osnova.png.
+• AZC_MAP_PATH = maps_BR/AZC.png (fallback: ./AZC.png) — карта АЗС.
+• AZS_CATEGORY = «⛽ АЗС»; AZS_ID_BASE = 200; display 0..9 ↔ db 200..209.
+• Категории с крупным зумом: автосалоны, таксопарки, развлечения, АЗС
+  (MAP_ZOOM_CLOSE_CATS).
+• Metka.png: _find_metka_tip() → остриё; paste так, что tip = GPS-точка;
+  подпись _draw_biz_title_on_map() под остриём.
+• Водяной знак: WATERMARK_TEXT, тайловый overlay (_watermark_overlay).
+• Временные файлы maps_BR/temp_<biz>_<uuid>.png удаляются
+  после отдачи.
+• Пометка ВАЖНО на calc/fin: расхождения финки с реальностью (сезон/экономика).
+• SUPPORT_URL → https://t.me/IZNANKA_supports (кнопка в profile_kb_*).
+• /txt → _ADMIN_TXT_DOCS (два справочных .txt).
+• /healthcheck|/fullcheck → отчёт .txt (не JSON в чат).
+
+
+--------------------------------------------------------------------------------
+9. СЕТЬ И НАДЁЖНОСТЬ
+--------------------------------------------------------------------------------
+• TELEGRAM_PROXY — опциональный HTTP/SOCKS прокси (РКН/блокировки).
+• Кастомный AiohttpSession + TCPConnector создаётся внутри main()
+  (избежание «no running event loop» при импорте).
+• Retry delete_webhook при старте; graceful close session + db_pool.
+• load_test.py — прогон dp.feed_raw_update на копии БД без сети.
+
+
+--------------------------------------------------------------------------------
+10. ПЕРЕМЕННЫЕ ОКРУЖЕНИЯ (ВАЖНЫЕ)
+--------------------------------------------------------------------------------
+DB_PATH              — путь к SQLite (по умолчанию ./database.db)
+TELEGRAM_PROXY       — прокси к api.telegram.org
+CPU_WORKERS          — параллелизм тяжёлых задач
+DB_POOL_SIZE         — размер пула aiosqlite
+THROTTLE_ENABLED=0   — выключить антифлуд (тесты)
+FSM_STORAGE=redis + REDIS_URL — FSM в Redis вместо памяти
+OCR_DEBUG_IMAGE=0/1  — отладка OCR-картинок
+
+
+--------------------------------------------------------------------------------
+11. РОЛИ В КОДЕ
+--------------------------------------------------------------------------------
+is_owner(uid)      → uid == ADMIN_ID
+is_temp_admin(uid) → строка в temp_admins с expires_at > now
+is_admin(uid)      → owner or temp_admin
+is_moderator(uid)  → таблица moderators
+is_staff(uid)      → admin or moderator
+
+Права:
+  staff     — /admin (урезанно), модерация, OCR-очередь, /mute|/unmute, /txt
+  admin     — всё в панели + рассылка + temp admin + Excel + штат + спонсоры
+  owner     — /stopbot|/startbot|/healthcheck|/fullcheck, обход mute/maintenance
+
+
+--------------------------------------------------------------------------------
+12. СООТВЕТСТВИЕ «ФИЧА → ПАПКА/ФАЙЛ»
+--------------------------------------------------------------------------------
+Карта бизнеса          → maps_BR/osnova + Metka.png + coords + generate_*
+Карта АЗС              → osnova + Metka (coords из OCR AZC.png)
+Скрин финки (общая)    → finances/<subdir>/<id>.png
+Скрин финки АЗС        → finances/azc/200.png … 209.png
+Скрин финки (сервер)   → servera/<SERVER>/...
+Предложка (ожидание)   → finances/temp/ + suggested_finances
+Эталон OCR             → finance_confirmed_gt.json
+Метка GPS              → Metka.png (корень); скрипт remove_metka_bg.py
+Пользователи/трекер    → database.db (users, user_businesses)
+Модеры/спонсоры        → database.db (moderators, sponsors, …)
+Мут / temp admin       → database.db (user_mutes, temp_admins)
+Рассылка               → database.db (broadcasts, broadcast_deliveries)
+Ночная проверка        → health_check.py → .json на диске + .txt в чат
+Справки /txt           → механики_бота.txt + механики_бота_технически.txt
+Логика всего бота      → bot.py
+Async БД               → db.py
+
+
+--------------------------------------------------------------------------------
+13. ТИПИЧНЫЙ ЖИЗНЕННЫЙ ЦИКЛ ДАННЫХ ФИНКИ
+--------------------------------------------------------------------------------
+Игрок делает скрин → предложка (temp + БД pending)
+  → модератор approve_main → файл в finances/<cat>/<id>.png
+  → пользователь calc → OCR/GT/кэш → цифры в чат
+  → перерасчёты → (порог) finance_ocr_reports pending
+  → staff закрывает жалобу → сброс recalc_counts
+  → при необходимости правка GT в finance_confirmed_gt.json вручную
+
+
+--------------------------------------------------------------------------------
+14. АЗС — КРАТКАЯ ТЕХСХЕМА
+--------------------------------------------------------------------------------
+SUBDIRS_MAP["⛽ АЗС"] = "azc"
+BUSINESS_SEED_IDS[AZS_CATEGORY] = [200..209]
+Пользователь вводит 0..9 → resolve_entered_biz_id → 200..209
+Список номеров → только цифры 0..9 (без текста в скобках)
+sub_type: «АЗС», для №8 — «АЗС водо»; location — AZS_LOCATIONS
+cat_⛽ АЗС → меню ПОИСК + «Показать номера» / «К категориям»
+номер → build_azs_ready_photo(display) ← maps_BR/azs_ready/{N}.png
+map_indexer / build_azs_ready: OCR ids 0–9 → db 200–209
+fin_/calc_/battle_ по db id 200..209
+Конфликт с id 0..9 других категорий исключён за счёт смещения +200
+
+
+================================================================================
+Конец технического справочника.
+Парный файл без углубления: механики_бота.txt
+================================================================================

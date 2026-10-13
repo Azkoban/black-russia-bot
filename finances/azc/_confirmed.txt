@@ -1,0 +1,14 @@
+AZS finances confirmed GT (best / worst / avg)
+================================================
+200.png  best=884700  worst=22400  avg=580982
+201.png  best=1067255  worst=59472  avg=484103
+202.png  best=535100  worst=32800  avg=335065
+203.png  best=2982600  worst=235300  avg=2294394
+204.png  best=2709200  worst=142700  avg=1681307
+205.png  best=2145700  worst=33600  avg=1178257
+206.png  best=861500  worst=16900  avg=569366
+207.png  best=2779100  worst=721400  avg=2119800
+208.png  best=712700  worst=24000  avg=387349
+209.png  best=1016800  worst=41000  avg=805640
+
+Locked into finance_confirmed_gt.json with source=confirmed
