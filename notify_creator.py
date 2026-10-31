@@ -8,6 +8,7 @@
 Примеры:
   python notify_creator.py "RBX-7 Design map sketch"
   python notify_creator.py --title "RBX-14 Map sketch v5"
+  python notify_creator.py --photo sketch.png "эскиз карты v6"
   python notify_creator.py --dry-run "тест"
 
 Секреты не печатаются. Код выхода: 0 — ок, 1 — ошибка аргументов/конфига, 2 — Telegram API.
@@ -16,9 +17,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import mimetypes
 import os
 import sqlite3
 import sys
+import uuid
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -66,6 +69,34 @@ def format_review_message(title: str) -> str:
     return f"Работа завершена, жду проверку: {escape(clean)}"
 
 
+def _opener(proxy: str | None = None) -> urllib.request.OpenerDirector:
+    handlers: list[urllib.request.BaseHandler] = []
+    if proxy:
+        handlers.append(
+            urllib.request.ProxyHandler({"http": proxy, "https": proxy})
+        )
+    return urllib.request.build_opener(*handlers) if handlers else urllib.request.build_opener()
+
+
+def _read_telegram_response(opener: urllib.request.OpenerDirector, req: urllib.request.Request, timeout_s: float) -> dict:
+    try:
+        with opener.open(req, timeout=timeout_s) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", errors="replace") if e.fp else str(e)
+        raise RuntimeError(f"Telegram HTTP {e.code}: {detail[:500]}") from e
+    except urllib.error.URLError as e:
+        raise RuntimeError(f"Telegram network error: {e.reason}") from e
+
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as e:
+        raise RuntimeError(f"Telegram non-JSON response: {raw[:300]}") from e
+    if not data.get("ok"):
+        raise RuntimeError(f"Telegram API error: {raw[:500]}")
+    return data
+
+
 def send_telegram_message(
     token: str,
     chat_id: int,
@@ -89,28 +120,57 @@ def send_telegram_message(
         method="POST",
         headers={"Content-Type": "application/x-www-form-urlencoded"},
     )
-    handlers: list[urllib.request.BaseHandler] = []
-    if proxy:
-        handlers.append(
-            urllib.request.ProxyHandler({"http": proxy, "https": proxy})
-        )
-    opener = urllib.request.build_opener(*handlers) if handlers else urllib.request.build_opener()
-    try:
-        with opener.open(req, timeout=timeout_s) as resp:
-            raw = resp.read().decode("utf-8", errors="replace")
-    except urllib.error.HTTPError as e:
-        detail = e.read().decode("utf-8", errors="replace") if e.fp else str(e)
-        raise RuntimeError(f"Telegram HTTP {e.code}: {detail[:500]}") from e
-    except urllib.error.URLError as e:
-        raise RuntimeError(f"Telegram network error: {e.reason}") from e
+    return _read_telegram_response(_opener(proxy), req, timeout_s)
 
-    try:
-        data = json.loads(raw)
-    except json.JSONDecodeError as e:
-        raise RuntimeError(f"Telegram non-JSON response: {raw[:300]}") from e
-    if not data.get("ok"):
-        raise RuntimeError(f"Telegram API error: {raw[:500]}")
-    return data
+
+def send_telegram_photo(
+    token: str,
+    chat_id: int,
+    photo_path: str,
+    caption: str,
+    *,
+    proxy: str | None = None,
+    timeout_s: float = 60.0,
+) -> dict:
+    """Multipart sendPhoto. Caption may be HTML (parse_mode=HTML)."""
+    if not photo_path or not os.path.isfile(photo_path):
+        raise RuntimeError(f"Photo not found: {photo_path}")
+
+    boundary = f"----cursorbot{uuid.uuid4().hex}"
+    filename = os.path.basename(photo_path)
+    mime = mimetypes.guess_type(filename)[0] or "application/octet-stream"
+    with open(photo_path, "rb") as f:
+        photo_bytes = f.read()
+
+    def part(name: str, value: bytes, *, filename: str | None = None, content_type: str | None = None) -> bytes:
+        disp = f'Content-Disposition: form-data; name="{name}"'
+        if filename is not None:
+            disp += f'; filename="{filename}"'
+        chunks = [f"--{boundary}\r\n".encode(), f"{disp}\r\n".encode()]
+        if content_type:
+            chunks.append(f"Content-Type: {content_type}\r\n".encode())
+        chunks.append(b"\r\n")
+        chunks.append(value)
+        chunks.append(b"\r\n")
+        return b"".join(chunks)
+
+    body = b"".join(
+        [
+            part("chat_id", str(int(chat_id)).encode("utf-8")),
+            part("caption", caption.encode("utf-8")),
+            part("parse_mode", b"HTML"),
+            part("photo", photo_bytes, filename=filename, content_type=mime),
+            f"--{boundary}--\r\n".encode(),
+        ]
+    )
+    url = f"https://api.telegram.org/bot{token}/sendPhoto"
+    req = urllib.request.Request(
+        url,
+        data=body,
+        method="POST",
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+    )
+    return _read_telegram_response(_opener(proxy), req, timeout_s)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -130,6 +190,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Заголовок работы (если не передан позиционно)",
     )
     p.add_argument(
+        "--photo",
+        "-p",
+        default="",
+        help="Путь к PNG/JPG: отправить sendPhoto с caption вместо sendMessage",
+    )
+    p.add_argument(
         "--dry-run",
         action="store_true",
         help="Не слать в Telegram: показать chat_id и текст",
@@ -142,6 +208,11 @@ def main(argv: list[str] | None = None) -> int:
     title = (args.title or args.title_pos or "").strip()
     if not title:
         print("Укажите заголовок: python notify_creator.py \"<title>\"", file=sys.stderr)
+        return 1
+
+    photo_path = (args.photo or "").strip()
+    if photo_path and not os.path.isfile(photo_path):
+        print(f"Файл фото не найден: {photo_path}", file=sys.stderr)
         return 1
 
     token = _env_str("BOT_TOKEN")
@@ -164,18 +235,24 @@ def main(argv: list[str] | None = None) -> int:
     text = format_review_message(title)
     if args.dry_run:
         print(f"dry-run chat_id={owner_id}")
+        if photo_path:
+            print(f"dry-run photo={photo_path}")
         print(text)
         return 0
 
     try:
-        result = send_telegram_message(token, owner_id, text, proxy=proxy)
+        if photo_path:
+            result = send_telegram_photo(token, owner_id, photo_path, text, proxy=proxy)
+        else:
+            result = send_telegram_message(token, owner_id, text, proxy=proxy)
     except Exception as e:
         print(f"Ошибка отправки: {e}", file=sys.stderr)
         return 2
 
     msg = (result.get("result") or {}) if isinstance(result, dict) else {}
     mid = msg.get("message_id", "?")
-    print(f"ok message_id={mid} chat_id={owner_id}")
+    kind = "photo" if photo_path else "message"
+    print(f"ok {kind} message_id={mid} chat_id={owner_id}")
     return 0
 
 

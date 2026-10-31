@@ -13,6 +13,7 @@
   cd /path/to/black-russia-bot
   python notify_creator.py "RBX-7 Design map sketch"
   python notify_creator.py --title "RBX-14 Map sketch v5"
+  python notify_creator.py --photo /path/to/sketch.png "эскиз карты v6"
   python notify_creator.py --dry-run "тест без отправки"
 
 Cursor Project coordinator
