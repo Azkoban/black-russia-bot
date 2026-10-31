@@ -1,0 +1,35 @@
+Уведомление владельца: работа готова к проверке
+================================================
+
+Скрипт: notify_creator.py (корень репозитория).
+Тот же бот / BOT_TOKEN / владелец (ADMIN_ID или bot_meta.owner_id), что и bot.py.
+Отдельный Telegram-бот не нужен.
+
+Сообщение владельцу:
+  Работа завершена, жду проверку: <title>
+
+Запуск (на машине с заполненным .env рядом с bot.py — VPS или локальный клон):
+
+  cd /path/to/black-russia-bot
+  python notify_creator.py "RBX-7 Design map sketch"
+  python notify_creator.py --title "RBX-14 Map sketch v5"
+  python notify_creator.py --dry-run "тест без отправки"
+
+Cursor Project coordinator
+--------------------------
+Когда задача в статусе For Review, выполнить на Windows-воркере
+(репозиторий black-russia-bot, уже с .env) или по SSH на VPS:
+
+  python notify_creator.py "<task id + short title>"
+
+Пример:
+
+  python notify_creator.py "RBX-7 Design 2-team trench capture map"
+
+Успех: stdout вида «ok message_id=… chat_id=…», код выхода 0.
+Ошибка конфига: код 1. Ошибка Telegram API/сети: код 2.
+
+HTTP endpoint в боте нет (polling). Для удалённого вызова без shell —
+SSH/CI step, вызывающий эту же команду на хосте с .env.
+
+Секреты (BOT_TOKEN и т.п.) в логи и отчёты не писать.
